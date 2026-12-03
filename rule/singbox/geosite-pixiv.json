@@ -4,16 +4,16 @@
         {
             "domain_suffix": [
                 "pixiv.help",
-                "pixiv.co.jp",
-                "pixiv.org",
-                "pximg.net",
                 "pixivision.net",
-                "fanbox.cc",
+                "pximg.net",
+                "pixiv.org",
                 "pixiv-recommend.net",
-                "pixiv.net",
-                "pixiv.me",
+                "booth.pm",
                 "ads-pixiv.net",
-                "booth.pm"
+                "pixiv.me",
+                "pixiv.co.jp",
+                "pixiv.net",
+                "fanbox.cc"
             ]
         }
     ]
