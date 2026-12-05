@@ -419,7 +419,7 @@ def convert_json_to_surge(input_dir):
 
                 with open(surge_output_path, "w", encoding="utf-8") as f:
                     for rule in surge_rules:
-                        f.write(f"{rule}\\n")
+                        f.write(f"{rule}\n")
 
                 logging.info(f"转换完成: {input_path} → {surge_output_path}")
 
@@ -459,12 +459,12 @@ def convert_adguard_to_surge(input_path, rule_set_name):
                 domain = line[1:]
                 surge_rules.append(f"DOMAIN,{domain}")
             elif line.startswith("|http"):
-                url = line[1:].replace(".", r"\\.")
+                url = line[1:].replace(".", r"\.")
                 surge_rules.append(f"URL-REGEX,^{url}$")
             elif line.startswith("/") and line.endswith("/"):
                 regex = line[1:-1]
                 surge_rules.append(f"URL-REGEX,{regex}")
-            elif re.match(r"^\\d+\\.\\d+\\.\\d+\\.\\d+$", line):
+            elif re.match(r"^\d+\.\d+\.\d+\.\d+$", line):
                 surge_rules.append(f"IP-CIDR,{line}/32")
             elif line.startswith("@@||"):
                 domain = line[4:].split("^")[0]
@@ -472,7 +472,7 @@ def convert_adguard_to_surge(input_path, rule_set_name):
             else:
                 logging.warning(f"未识别的 AdGuard 规则: {line}")
 
-    rule_text = "\\n".join(surge_rules)
+    rule_text = "\n".join(surge_rules)
     with open(surge_output_path, "w", encoding="utf-8") as f:
         f.write(rule_text)
 
