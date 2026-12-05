@@ -101,7 +101,7 @@ jobs:
           set -euo pipefail
           python3 honk/scripts/verify-geo.py honk/dist
           (
-            cd dist
+            cd honk/dist
             sha256sum geosite.dat > geosite.dat.sha256sum
             sha256sum geoip.dat > geoip.dat.sha256sum
             ls -lh
