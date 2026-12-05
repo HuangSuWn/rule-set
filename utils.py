@@ -395,42 +395,33 @@ def filter_domains_with_trie(domains, domain_suffixes):
 
 def convert_json_to_surge(input_dir):
     """
-    读取指定目录下的所有 JSON 文件，将其转换为 Surge 和 Shadowrocket 规则，并存储在 config 指定的目录下。
+    读取指定目录下的 JSON 规则文件，并转换为 Surge 规则。
     """
     surge_output_dir = config.surge_output_directory
-    shadowrocket_output_dir = config.shadowrocket_output_directory
-
     os.makedirs(surge_output_dir, exist_ok=True)
-    os.makedirs(shadowrocket_output_dir, exist_ok=True)
 
     for filename in os.listdir(input_dir):
         if filename.endswith(".json"):
             input_path = os.path.join(input_dir, filename)
             surge_output_path = os.path.join(surge_output_dir, filename.replace(".json", ".list"))
-            shadowrocket_output_path = os.path.join(shadowrocket_output_dir, filename.replace(".json", ".list"))
 
             try:
                 with open(input_path, "r", encoding="utf-8") as f:
                     data = json.load(f)
 
-                # 计算一次 `surge_rules`
                 surge_rules = []
                 for rule in data.get("rules", []):
                     for rule_type, values in rule.items():
                         if rule_type in config.SINGBOX_TO_SURGE_MAP:
                             surge_type = config.SINGBOX_TO_SURGE_MAP[rule_type]
-                            for value in values:
+                            for value in (values if isinstance(values, list) else [values]):
                                 surge_rules.append(f"{surge_type},{value}")
 
-                # 将规则写入 Surge 和 Shadowrocket 文件
-                with open(surge_output_path, "w", encoding="utf-8") as f1, \
-                        open(shadowrocket_output_path, "w", encoding="utf-8") as f2:
-                    # 直接写入每个规则
+                with open(surge_output_path, "w", encoding="utf-8") as f:
                     for rule in surge_rules:
-                        f1.write(f"{rule}\n")
-                        f2.write(f"{rule}\n")
+                        f.write(f"{rule}\\n")
 
-                logging.info(f"转换完成: {input_path} → {surge_output_path}, {shadowrocket_output_path}")
+                logging.info(f"转换完成: {input_path} → {surge_output_path}")
 
             except Exception as e:
                 logging.error(f"转换 {input_path} 时出错: {e}")
@@ -438,213 +429,53 @@ def convert_json_to_surge(input_dir):
 
 def convert_adguard_to_surge(input_path, rule_set_name):
     """
-    读取 AdGuard 规则文件，并转换为 Surge/Shadowrocket 规则。
-    结果分别存储在 `config.surge_output_dir` 和 `config.shadowrocket_output_dir` 目录下。
+    读取 AdGuard 规则文件，并转换为 Surge 规则。
+    结果存储在 config.surge_output_directory 目录下。
     """
     if not os.path.exists(input_path):
         logging.error(f"文件不存在: {input_path}")
         return
 
-    # 固定输出目录
     surge_output_dir = config.surge_output_directory
-    shadowrocket_output_dir = config.shadowrocket_output_directory
-
     os.makedirs(surge_output_dir, exist_ok=True)
-    os.makedirs(shadowrocket_output_dir, exist_ok=True)
 
-    # 生成输出文件名
     output_filename = f"{rule_set_name}.list"
     surge_output_path = os.path.join(surge_output_dir, output_filename)
-    shadowrocket_output_path = os.path.join(shadowrocket_output_dir, output_filename)
 
     surge_rules = []
     with open(input_path, "r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
-            if not line or line.startswith("!") or line.startswith("["):  # 忽略注释和无效行
+            if not line or line.startswith("!") or line.startswith("["):
                 continue
 
-            # 处理 DOMAIN-SUFFIX 规则 (||example.com^)
             if line.startswith("||"):
                 domain = line[2:].split("^")[0]
                 surge_rules.append(f"DOMAIN-SUFFIX,{domain}")
-            # 处理 DOMAIN 规则 (example.com^)
             elif line.endswith("^") and not line.startswith("|") and not line.startswith("@@"):
                 domain = line[:-1]
                 surge_rules.append(f"DOMAIN,{domain}")
-            # 处理 DOMAIN 规则 (|example.com)
             elif line.startswith("|") and "/" not in line:
                 domain = line[1:]
                 surge_rules.append(f"DOMAIN,{domain}")
-
-            # 处理 URL 规则 (|http://example.com/ads.js)
             elif line.startswith("|http"):
-                url = line[1:].replace(".", r"\.")  # 转义 .
+                url = line[1:].replace(".", r"\\.")
                 surge_rules.append(f"URL-REGEX,^{url}$")
-
-            # 处理 URL 正则匹配规则 (/ads\.(js|php)/)
             elif line.startswith("/") and line.endswith("/"):
-                regex = line[1:-1]  # 去掉前后的 /
+                regex = line[1:-1]
                 surge_rules.append(f"URL-REGEX,{regex}")
-
-            # 处理 IP-CIDR 规则 (127.0.0.1)
-            elif re.match(r"^\d+\.\d+\.\d+\.\d+$", line):
+            elif re.match(r"^\\d+\\.\\d+\\.\\d+\\.\\d+$", line):
                 surge_rules.append(f"IP-CIDR,{line}/32")
-
-            # 处理允许（白名单）规则 (@@||example.com^)
             elif line.startswith("@@||"):
                 domain = line[4:].split("^")[0]
                 surge_rules.append(f"DOMAIN-SUFFIX,{domain},DIRECT")
-
-            # 其他规则忽略
             else:
                 logging.warning(f"未识别的 AdGuard 规则: {line}")
 
-    # **写入 Surge & Shadowrocket 规则文件**
-    rule_text = "\n".join(surge_rules)
-    with open(surge_output_path, "w", encoding="utf-8") as f1, \
-            open(shadowrocket_output_path, "w", encoding="utf-8") as f2:
-        f1.write(rule_text)
-        f2.write(rule_text)
+    rule_text = "\\n".join(surge_rules)
+    with open(surge_output_path, "w", encoding="utf-8") as f:
+        f.write(rule_text)
 
-    logging.info(f"AdGuard 规则转换完成: {input_path} → {surge_output_path}, {shadowrocket_output_path}")
+    logging.info(f"AdGuard 规则转换完成: {input_path} → {surge_output_path}")
 
 
-def clean_comment(value):
-    """ 去除值中的注释（# 之后的内容）"""
-    return value.split("#")[0].strip()
-
-
-def fix_domain_prefix(value):
-    """ 如果是 DOMAIN 相关类型，去除开头的 `.` """
-    return value.lstrip(".") if value.startswith(".") else value
-
-
-def convert_json_to_clash(input_dir):
-    """
-    读取指定目录下的所有 JSON 规则文件，并将其转换为 Clash 规则格式。
-    """
-    output_dir = config.clash_output_directory
-    os.makedirs(output_dir, exist_ok=True)
-
-    for filename in os.listdir(input_dir):
-        if filename.endswith(".json"):
-            input_path = os.path.join(input_dir, filename)
-            output_path = os.path.join(output_dir, filename.replace(".json", ".yaml"))
-
-            try:
-                with open(input_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-
-                clash_rules = []
-                for rule in data.get("rules", []):
-                    for rule_type, values in rule.items():
-                        if rule_type in config.SINGBOX_TO_CLASH_MAP:
-                            clash_type = config.SINGBOX_TO_CLASH_MAP[rule_type]
-                            for value in (values if isinstance(values, list) else [values]):
-                                cleaned_value = clean_comment(value)
-
-                                if clash_type == "IP-CIDR":
-                                    clash_rules.append(f"'{cleaned_value}'")
-
-                                elif clash_type == "DOMAIN-SUFFIX":
-                                    # 添加 +. 前缀，确保同时匹配根域和子域
-                                    if cleaned_value.startswith('+'):
-                                        clash_rules.append(f"'{cleaned_value}'")
-                                    else:
-                                        domain_part = cleaned_value.lstrip('.')  # 去掉原有点
-                                        clash_rules.append(f"'+.{domain_part}'")
-
-                                elif clash_type in {"DOMAIN", "DOMAIN-KEYWORD", "DOMAIN-REGEX"}:
-                                    clash_rules.append(f"'{cleaned_value}'")
-
-                                else:
-                                    clash_rules.append(f"{clash_type},{cleaned_value}")
-
-                # 手动写入 YAML，避免 yaml.dump 额外加引号
-                with open(output_path, "w", encoding="utf-8") as f:
-                    f.write("payload:\n")
-                    for rule in clash_rules:
-                        f.write(f"  - {rule}\n")
-
-            except Exception as e:
-                logging.error(f"转换 {input_path} 到 Clash 规则时出错：{e}")
-
-
-def clean_comment(value):
-    """ 去除规则中的注释内容（如果有）"""
-    return value.split("#")[0].strip()
-
-
-def convert_yaml_to_mrs(output_directory):
-    """
-    遍历指定目录下的 YAML 文件：
-    - geosite 开头的文件使用 `mihomo convert-ruleset domain yaml`
-    - geoip 开头的文件使用 `mihomo convert-ruleset ipcidr yaml`
-    生成对应的 .mrs 规则文件
-    """
-    yaml_files = [f for f in os.listdir(output_directory) if f.endswith('.yaml')]
-
-    for yaml_file in yaml_files:
-        yaml_file_path = os.path.join(output_directory, yaml_file)
-        mrs_path = yaml_file_path.replace(".yaml", ".mrs")
-
-        try:
-            if yaml_file.startswith("geosite"):
-                command = f"mihomo convert-ruleset domain yaml {yaml_file_path} {mrs_path}"
-            elif yaml_file.startswith("geoip"):
-                command = f"mihomo convert-ruleset ipcidr yaml {yaml_file_path} {mrs_path}"
-            else:
-                continue  # 跳过不符合规则的文件
-
-            os.system(command)
-            logging.info(f"成功生成 MRS 文件: {mrs_path}")
-
-        except Exception as e:
-            logging.error(f"转换 {yaml_file_path} 到 MRS 文件时出错：{e}")
-
-
-def convert_adguard_to_clash(input_path, rule_set_name):
-    """
-    读取 AdGuard 规则文件，并转换为 Clash 规则格式。
-    """
-
-    # 固定输出目录
-    clash_output_dir = config.clash_output_directory
-
-    os.makedirs(clash_output_dir, exist_ok=True)
-    # 生成输出文件名
-    output_filename = f"{rule_set_name}.yaml"
-    output_path = os.path.join(clash_output_dir, output_filename)
-
-    try:
-        with open(input_path, "r", encoding="utf-8") as f:
-            adguard_rules = f.readlines()
-
-        clash_rules = []
-        for rule in adguard_rules:
-            rule = rule.strip()
-            if rule.startswith("||"):  # 处理 AdGuard DOMAIN-SUFFIX 规则
-                domain = rule[2:].split("^")[0]
-                clash_rules.append(f"- DOMAIN-SUFFIX, {domain}")
-            elif rule.startswith("|"):  # 处理 AdGuard DOMAIN 规则
-                domain = rule[1:].split("^")[0]
-                clash_rules.append(f"- DOMAIN, {domain}")
-            elif rule.startswith("@@||"):  # 处理 AdGuard 允许规则
-                domain = rule[4:].split("^")[0]
-                clash_rules.append(f"- DOMAIN, {domain}, REJECT")
-            elif rule.startswith("/") and rule.endswith("/"):  # 处理 AdGuard 正则规则
-                regex = rule[1:-1]
-                clash_rules.append(f"- DOMAIN-REGEX, {regex}")
-            elif re.match(r"^\d+\.\d+\.\d+\.\d+", rule):  # 处理 IP 规则
-                clash_rules.append(f"- IP-CIDR, {rule}")
-
-        clash_config = {
-            "payload": clash_rules
-        }
-
-        with open(output_path, "w", encoding="utf-8") as f:
-            yaml.dump(clash_config, f, allow_unicode=True, default_flow_style=False)
-
-    except Exception as e:
-        logging.error(f"转换 {input_path} 到 Clash 规则时出错：{e}")
