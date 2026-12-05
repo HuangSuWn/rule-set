@@ -1,4 +1,4 @@
-name: sing-box + Honk Scheduled Build & Publish
+name: Rules Build & Publish
 
 on:
   workflow_dispatch:
