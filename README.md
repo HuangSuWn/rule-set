@@ -71,7 +71,7 @@ geoip:
 
 ## Honk geodata（新增独立构建通道）
 
-本仓库同时维护 Honk 桌面端 / Android 端使用的 `geosite.dat` 与 `geoip.dat`。该通道独立于现有 sing-box / Clash / Surge / Shadowrocket 规则转换流程，不覆盖现有 `source/`、`rule/`、`mosdns/` 数据。
+本仓库同时维护 Honk 桌面端 / Android 端使用的 `geosite.dat` 与 `geoip.dat`。该通道独立于现有 sing-box / Clash / Surge / Shadowrocket 规则转换流程，不覆盖现有 `source/`、`rule/` 数据。
 
 - 构建脚本：`honk/scripts/`
 - 独立工作流：`.github/workflows/honk-geodata.yml`
