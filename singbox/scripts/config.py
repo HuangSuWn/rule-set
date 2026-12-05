@@ -13,7 +13,7 @@ class Config:
 
         # 规则设置
         self.rule_dir = './rule'
-        self.source_dir = './source'
+        self.source_dir = os.path.join('singbox', 'source')
 
         self.singbox_output_directory = os.path.join('singbox', 'dist')
 

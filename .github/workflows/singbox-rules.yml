@@ -1,14 +1,6 @@
 name: sing-box + Honk Scheduled Build & Publish
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "source/**"
-      - "singbox/scripts/**"
-      - "singbox/requirements.txt"
-      - ".github/workflows/singbox-rules.yml"
   workflow_dispatch:
   schedule:
     # 每天北京时间 00:00（UTC 前一天 16:00）
@@ -260,10 +252,15 @@ jobs:
           CURRENT_RUN_ID: ${{ github.run_id }}
         run: |
           set -Eeuo pipefail
-          gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100" \
-            --jq '.workflow_runs[] | select(.id != (env.CURRENT_RUN_ID | tonumber) and .status == "completed") | .id' \
-            | while read -r run_id; do
-                [ -n "$run_id" ] || continue
-                echo "Deleting previous completed Actions run: $run_id"
-                gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/$run_id"
-              done
+          # Discover workflow IDs, then enumerate each workflow's complete run history.
+          workflow_ids="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100" \
+            --jq '.workflow_runs[].workflow_id' | sort -u)"
+
+          for workflow_id in $workflow_ids; do
+            gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow_id}/runs?per_page=100" \
+              --jq '.workflow_runs[] | select(.id != (env.CURRENT_RUN_ID | tonumber) and .status == "completed") | .id'
+          done | sort -u | while read -r run_id; do
+            [ -n "$run_id" ] || continue
+            echo "Deleting previous completed Actions run: $run_id"
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/$run_id"
+          done
