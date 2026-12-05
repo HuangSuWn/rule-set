@@ -80,7 +80,6 @@ geoip:
   - geosite.dat：`https://raw.githubusercontent.com/HuangSuWn/rules-dat/release/honk/geosite.dat`
   - geoip.dat：`https://raw.githubusercontent.com/HuangSuWn/rules-dat/release/honk/geoip.dat`
   - SHA-256 校验文件：同目录下的 `.sha256sum`
-- GitHub Release：[`latest`](https://github.com/HuangSuWn/rules-dat/releases/tag/latest)
 
 详细数据源、去重逻辑和使用说明见 [honk/README.md](honk/README.md)。
 
