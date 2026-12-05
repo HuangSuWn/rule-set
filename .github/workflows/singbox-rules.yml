@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-publish:
+  build-singbox:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -61,10 +61,15 @@ jobs:
       - name: Verify generated artifacts
         run: python singbox/scripts/verify.py --output-dir singbox/dist
 
-      - name: Publish to release branch
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
+      - name: Upload sing-box build
+        uses: actions/upload-artifact@v4
+        with:
+          name: singbox-dist
+          path: singbox/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  build-honk-geodata:
           set -Eeuo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -187,8 +192,89 @@ jobs:
             cat geosite.dat.sha256sum geoip.dat.sha256sum
           )
 
-      - name: Publish direct-download files to release/honk
+      - name: Upload Honk geodata build
+        uses: actions/upload-artifact@v4
+        with:
+          name: honk-dist
+          path: honk/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-combined:
+    needs:
+      - build-singbox
+      - build-honk-geodata
+    if: always() && needs.build-singbox.result == 'success' && (needs.build-honk-geodata.result == 'success' || needs.build-honk-geodata.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download sing-box build
+        uses: actions/download-artifact@v4
+        with:
+          name: singbox-dist
+          path: singbox/dist/
+
+      - name: Download Honk geodata build
+        if: needs.build-honk-geodata.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: honk-dist
+          path: honk/dist/
+
+      - name: Publish both rule sets in one release-branch update
+        env:
+          HAS_HONK: ${{ needs.build-honk-geodata.result == 'success' }}
         run: |
+          set -Eeuo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin release >/dev/null 2>&1; then
+            git fetch origin release
+            git worktree add /tmp/release-worktree origin/release
+          else
+            git worktree add --detach /tmp/release-worktree HEAD
+            git -C /tmp/release-worktree switch --orphan release
+            git -C /tmp/release-worktree clean -fdx
+          fi
+
+          mkdir -p /tmp/release-worktree/sing-box
+          find /tmp/release-worktree/sing-box -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          cp -a singbox/dist/. /tmp/release-worktree/sing-box/
+
+          if [ "$HAS_HONK" = "true" ]; then
+            mkdir -p /tmp/release-worktree/honk
+            find /tmp/release-worktree/honk -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+            cp honk/dist/geosite.dat honk/dist/geosite.dat.sha256sum \
+               honk/dist/geoip.dat honk/dist/geoip.dat.sha256sum \
+               honk/dist/BUILD.txt /tmp/release-worktree/honk/
+          fi
+
+          git -C /tmp/release-worktree add -A sing-box
+          if [ "$HAS_HONK" = "true" ]; then
+            git -C /tmp/release-worktree add -A honk
+          fi
+          if git -C /tmp/release-worktree diff --cached --quiet; then
+            echo "Published rule sets are already up to date."
+            exit 0
+          fi
+
+          if [ "$HAS_HONK" = "true" ]; then
+            BUILD_TIME=$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S CST')
+            COMMIT_MESSAGE="chore(rules): publish sing-box and Honk (${BUILD_TIME})"
+          else
+            COMMIT_MESSAGE="chore(sing-box): publish rule sets"
+          fi
+          git -C /tmp/release-worktree commit -m "$COMMIT_MESSAGE"
+          git -C /tmp/release-worktree push origin HEAD:release
+
+  cleanup-old-runs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -214,8 +300,9 @@ jobs:
 
   cleanup-old-runs:
     needs:
-      - build-and-publish
-      - build-and-honk-geodata
+      - build-singbox
+      - build-honk-geodata
+      - publish-combined
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
