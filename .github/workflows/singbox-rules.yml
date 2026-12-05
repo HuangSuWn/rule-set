@@ -176,7 +176,7 @@ jobs:
     needs:
       - build-singbox
       - build-honk-geodata
-    if: always() && needs.build-singbox.result == 'success' && (needs.build-honk-geodata.result == 'success' || needs.build-honk-geodata.result == 'skipped')
+    if: always() && needs.build-singbox.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
