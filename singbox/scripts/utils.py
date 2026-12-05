@@ -7,7 +7,6 @@ import ipaddress
 import pandas as pd
 import yaml
 import logging
-import os
 
 from config import Config
 

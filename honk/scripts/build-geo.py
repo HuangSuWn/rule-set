@@ -27,7 +27,6 @@ import datetime
 import gzip
 import hashlib
 import ipaddress
-import os
 import re
 import sys
 from pathlib import Path

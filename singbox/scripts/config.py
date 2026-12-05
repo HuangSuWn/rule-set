@@ -12,13 +12,11 @@ class Config:
                             format='%(asctime)s - %(levelname)s - %(message)s')
 
         # 规则设置
-        self.rule_dir = './rule'
         self.source_dir = os.path.join('singbox', 'source')
 
         self.singbox_output_directory = os.path.join('singbox', 'dist')
 
         self.trust_upstream = False
-        self.ls_index = 1
         self.enable_trie_filtering = [True, False][0] # 是否按照 domain_suffix 剔除重复的 domain
         self.ls_keyword = ["little-snitch", "adobe-blocklist"] # little snitch 链接关键字
         self.adg_keyword = ["adguard"] # adguard 链接关键字
@@ -28,5 +26,4 @@ class Config:
             'ip-cidr': 'ip_cidr', 'IP-CIDR6': 'ip_cidr', 'IP6-CIDR': 'ip_cidr', 'SRC-IP-CIDR': 'source_ip_cidr', 'GEOIP': 'geoip',
             'DST-PORT': 'port', 'SRC-PORT': 'source_port', "URL-REGEX": "domain_regex", "DOMAIN-REGEX": "domain_regex", "PROCESS-NAME": "process_name"
         }
-        self.MAP_REVERSE = {v: k for k, v in self.map_dict.items()}
 

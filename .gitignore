@@ -8,3 +8,7 @@ __pycache__/
 *.pyd
 # sing-box build artifacts (published from CI to release/sing-box)
 singbox/dist/
+
+# Local metadata and generated build log
+.DS_Store
+/log.txt

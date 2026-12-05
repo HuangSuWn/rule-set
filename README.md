@@ -14,9 +14,9 @@
 ## 使用说明  
 用户可直接使用 `release` 分支 `sing-box/` 目录中的规则文件。
 
-如果有自定义规则列表需求，可 fork 本仓库，并在 `./source/xx.yaml` 添加上游规则集链接，系统将每日自动更新并构建规则。
+如果有自定义规则列表需求，可 fork 本仓库，并在 `./singbox/source/xx.yaml` 添加上游规则集链接，系统将每日自动更新并构建规则。
 
-1. 在 `./source/xx.yaml` 添加规则集链接。  
+1. 在 `./singbox/source/xx.yaml` 添加规则集链接。  
 2. 按照 `geosite`、`geoip`、`geositeip`、`process` 分类链接。  
 3. 配置仓库权限，允许 Actions 读写权限。  
 4. 手动或自动触发 sing-box Actions，构建并发布规则文件至 `release/sing-box/`。
@@ -38,13 +38,13 @@
 ---
 
 ## 文件生成逻辑  
-- 根据 `./source/<文件名>.yaml` 配置生成 JSON 文件。  
+- 根据 `./singbox/source/<文件名>.yaml` 配置生成 JSON 文件。  
 - 输出文件命名格式为：  
   `<分类>-<文件名>.json`  
   其中分类包括 geosite、geoip、geositeip、process。
 
 ### **示例**  
-假设 `./source/category-direct.yaml` 内容如下：
+假设 `./singbox/source/category-direct.yaml` 内容如下：
 
 ```yaml
 geosite:
@@ -71,7 +71,7 @@ geoip:
 
 ## Honk geodata（新增独立构建通道）
 
-本仓库同时维护 Honk 桌面端 / Android 端使用的 `geosite.dat` 与 `geoip.dat`。该通道独立于现有 sing-box 规则转换流程，不覆盖现有 `source/`、`rule/` 数据。
+本仓库同时维护 Honk 桌面端 / Android 端使用的 `geosite.dat` 与 `geoip.dat`。该通道独立于现有 sing-box 规则转换流程，不覆盖 sing-box 的 `singbox/source/` 配置与构建产物。
 
 - 构建脚本：`honk/scripts/`
 - 独立工作流：`.github/workflows/singbox-rules.yml`

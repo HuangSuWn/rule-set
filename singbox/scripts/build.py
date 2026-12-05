@@ -1,15 +1,12 @@
-import configparser
 import os
 import json
 import logging
 import subprocess
 import time
 import yaml
-import re
 import concurrent.futures
 from utils import *
 from config import Config
-from collections import defaultdict
 import tempfile
 import shutil
 
@@ -17,9 +14,6 @@ config = Config()
 
 
 class RuleParser:
-    def __init__(self):
-        self.ls_index = 1
-
     def parse_adguard_file(self, yaml_file_path, output_directory):
         """
         处理 AdGuard 链接并返回解析后的 JSON 数据。
