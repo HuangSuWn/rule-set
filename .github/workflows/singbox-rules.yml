@@ -220,14 +220,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Keep only the latest completed workflow run
+      - name: Keep only the latest workflow run
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CURRENT_RUN_ID: ${{ github.run_id }}
         run: |
           set -Eeuo pipefail
           gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows/singbox-rules.yml/runs?per_page=100" \
-            --jq '.workflow_runs[] | select(.id != (env.CURRENT_RUN_ID | tonumber)) | select(.status == "completed") | .id' \
+            --jq '.workflow_runs[] | select(.id != (env.CURRENT_RUN_ID | tonumber)) | .id' \
             | while read -r run_id; do
                 [ -n "$run_id" ] || continue
                 echo "Deleting old workflow run: $run_id"
