@@ -75,7 +75,7 @@ geoip:
 
 - 构建脚本：`honk/scripts/`
 - 独立工作流：`.github/workflows/singbox-rules.yml`
-- 与 sing-box 共用工作流 `.github/workflows/singbox-rules.yml`，每天北京时间 00:00、12:00 同步定时构建，也可在 Actions 手动触发。
+- 与 sing-box 共用工作流 `.github/workflows/singbox-rules.yml`，每天北京时间 00:00 定时构建；sing-box 与 Honk 并行构建，也可在 Actions 手动触发。
 - 直链目录：`release` 分支的 `honk/` 子目录（不经过 GitHub Release 重定向）
   - geosite.dat：`https://raw.githubusercontent.com/HuangSuWn/rules-dat/release/honk/geosite.dat`
   - geoip.dat：`https://raw.githubusercontent.com/HuangSuWn/rules-dat/release/honk/geoip.dat`
