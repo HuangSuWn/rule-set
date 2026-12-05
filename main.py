@@ -625,8 +625,6 @@ class RuleParser:
             os.system(f"sing-box rule-set compile --output {srs_path} {json_file_path}")
             logging.debug(f"成功生成 SRS 文件 {srs_path}")
 
-        #### 将 sing-box 规则转换为 Surge 规则
-        convert_json_to_surge(output_directory)
 
 if __name__ == "__main__":
     # 使用类的实例
