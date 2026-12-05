@@ -21,7 +21,7 @@
      - jsDelivr CDN 镜像：`https://fastly.jsdelivr.net/gh/HuangSuWn/rules-dat@release/honk/{geosite,geoip}.dat`
      - 校验文件（`honk` 自动拉取验证）：同名 `.sha256sum`
   2. **Release 通道（`latest` Release，方便网页/手动下载）**：
-     - `https://github.com/HuangSuWn/rule-set/releases/tag/latest`
+     - `https://github.com/HuangSuWn/rules-dat/releases/tag/latest`
 - 也可在 Actions 页面点击 `Run workflow` 随时手动触发。
 
 > 注：`honk` 的 `geodata` 下载器刻意不跟随 HTTP 302 重定向，因此 `assets.geodata` 必须配置 `raw.githubusercontent.com/.../release/honk/...`（或 `fastly.jsdelivr.net`）直链，不能填写会 302 跳转的 GitHub Releases 下载地址。

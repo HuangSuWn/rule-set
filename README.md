@@ -76,7 +76,7 @@ geoip:
 - 构建脚本：`honk/scripts/`
 - 独立工作流：`.github/workflows/honk-geodata.yml`
 - 每天北京时间 00:00、12:00 自动构建，也可在 Actions 手动触发。
-- 直链分支：`release/honk/`（不经过 GitHub Release 重定向）
+- 直链目录：`release` 分支的 `honk/` 子目录（不经过 GitHub Release 重定向）
   - geosite.dat：`https://raw.githubusercontent.com/HuangSuWn/rules-dat/release/honk/geosite.dat`
   - geoip.dat：`https://raw.githubusercontent.com/HuangSuWn/rules-dat/release/honk/geoip.dat`
   - SHA-256 校验文件：同目录下的 `.sha256sum`
