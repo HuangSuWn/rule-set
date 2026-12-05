@@ -14,12 +14,12 @@
 
 ## 自动发布计划
 
-- **GitHub Actions**：每天北京时间 **`00:00`** 与 **`12:00`**（UTC `0 4,16 * * *`）自动拉取 7 个上游源、执行 Trie 域名覆盖去重 + CIDR 超网聚合 + 跨桶冲突扣减 + 完整性校验，并发布到直链通道：
+- **GitHub Actions**：每天北京时间 **`00:00`** 与 **`12:00`**（UTC `0 4,16 * * *`，与 sing-box 共用同一工作流）自动拉取 7 个上游源、执行 Trie 域名覆盖去重 + CIDR 超网聚合 + 跨桶冲突扣减 + 完整性校验，并发布到直链通道：
   1. **直链通道（`release` 分支的 `honk/` 子目录，HTTP 200 无重定向，供 `honk` 直接拉取）**：
      - `geosite.dat`: `https://raw.githubusercontent.com/HuangSuWn/rules-dat/release/honk/geosite.dat`
      - `geoip.dat`: `https://raw.githubusercontent.com/HuangSuWn/rules-dat/release/honk/geoip.dat`
      - jsDelivr CDN 镜像：`https://fastly.jsdelivr.net/gh/HuangSuWn/rules-dat@release/honk/{geosite,geoip}.dat`
      - 校验文件（`honk` 自动拉取验证）：同名 `.sha256sum`
-- 也可在 Actions 页面点击 `Run workflow` 随时手动触发。
+- 也可在 Actions 页面运行 **sing-box + Honk Scheduled Build & Publish** 工作流手动触发；该工作流会依次构建两个规则库。
 
 > 注：`honk` 的 `geodata` 下载器刻意不跟随 HTTP 302 重定向，因此 `assets.geodata` 必须配置 `raw.githubusercontent.com/.../release/honk/...`（或 `fastly.jsdelivr.net`）直链，不能填写会 302 跳转的 GitHub Releases 下载地址。
