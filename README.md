@@ -65,3 +65,21 @@ geoip:
 ```
 
 执行后，将生成两个文件：**`geosite-category-direct.json`** 和 **`geoip-category-direct.json`**。
+
+
+---
+
+## Honk geodata（新增独立构建通道）
+
+本仓库同时维护 Honk 桌面端 / Android 端使用的 `geosite.dat` 与 `geoip.dat`。该通道独立于现有 sing-box / Clash / Surge / Shadowrocket 规则转换流程，不覆盖现有 `source/`、`rule/`、`mosdns/` 数据。
+
+- 构建脚本：`honk/scripts/`
+- 独立工作流：`.github/workflows/honk-geodata.yml`
+- 每天北京时间 00:00、12:00 自动构建，也可在 Actions 手动触发。
+- 直链分支：`honk-release`（不经过 GitHub Release 重定向）
+  - geosite.dat：`https://raw.githubusercontent.com/HuangSuWn/rule-set/honk-release/geosite.dat`
+  - geoip.dat：`https://raw.githubusercontent.com/HuangSuWn/rule-set/honk-release/geoip.dat`
+  - SHA-256 校验文件：同目录下的 `.sha256sum`
+- GitHub Release：[`latest`](https://github.com/HuangSuWn/rule-set/releases/tag/latest)
+
+详细数据源、去重逻辑和使用说明见 [honk/README.md](honk/README.md)。
