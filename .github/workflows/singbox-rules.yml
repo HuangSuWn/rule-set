@@ -247,30 +247,6 @@ jobs:
           git -C /tmp/release-worktree push origin HEAD:release
 
   cleanup-old-runs:
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git fetch origin release:refs/remotes/origin/release
-          git worktree add /tmp/release-worktree origin/release
-
-          mkdir -p /tmp/release-worktree/honk
-          find /tmp/release-worktree/honk -mindepth 1 -maxdepth 1 -exec rm -rf {} +
-          cp honk/dist/geosite.dat honk/dist/geosite.dat.sha256sum \
-             honk/dist/geoip.dat honk/dist/geoip.dat.sha256sum \
-             honk/dist/BUILD.txt /tmp/release-worktree/honk/
-
-          git -C /tmp/release-worktree add -A honk
-          if git -C /tmp/release-worktree diff --cached --quiet; then
-            echo "Published Honk geodata is already up to date."
-            exit 0
-          fi
-
-          BUILD_TIME=$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S CST')
-          git -C /tmp/release-worktree commit -m "chore(honk): publish geodata (${BUILD_TIME})"
-          git -C /tmp/release-worktree push origin HEAD:release
-
-  cleanup-old-runs:
     needs:
       - build-singbox
       - build-honk-geodata
