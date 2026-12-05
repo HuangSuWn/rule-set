@@ -70,7 +70,6 @@ jobs:
           retention-days: 1
 
   build-honk-geodata:
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
