@@ -7,19 +7,19 @@
 
 - 🗂️ 支持多种上游规则来源：sing-box（.srs/.json）、Quantumult X、Loon、Little Snitch、Adblock（仅转换为 sing-box 规则）  
 - 🔄 对所有上游规则统一管理，进行格式标准化、合并、去重及校验。  
-- 📤 输出 sing-box（.srs/.json）规则文件，统一保存至 `rule/` 目录。  
+- 📤 sing-box（.srs/.json）规则由 Actions 构建，并发布到 `release` 分支的 `sing-box/` 目录。  
 
 ---
 
 ## 使用说明  
-用户可以直接使用此项目 rule 文件夹下的规则。
+用户可直接使用 `release` 分支 `sing-box/` 目录中的规则文件。
 
 如果有自定义规则列表需求，可 fork 本仓库，并在 `./source/xx.yaml` 添加上游规则集链接，系统将每日自动更新并构建规则。
 
 1. 在 `./source/xx.yaml` 添加规则集链接。  
 2. 按照 `geosite`、`geoip`、`geositeip`、`process` 分类链接。  
 3. 配置仓库权限，允许 Actions 读写权限。  
-4. 手动或自动触发 Actions，生成规则文件至 rule 文件夹。
+4. 手动或自动触发 sing-box Actions，构建并发布规则文件至 `release/sing-box/`。
 
 ---
 
@@ -77,9 +77,20 @@ geoip:
 - 独立工作流：`.github/workflows/honk-geodata.yml`
 - 每天北京时间 00:00、12:00 自动构建，也可在 Actions 手动触发。
 - 直链分支：`honk-release`（不经过 GitHub Release 重定向）
-  - geosite.dat：`https://raw.githubusercontent.com/HuangSuWn/rule-set/honk-release/geosite.dat`
+  - geosite.dat：`https://raw.githubusercontent.com/HuangSuWn/rules-dat/honk-release/geosite.dat`
   - geoip.dat：`https://raw.githubusercontent.com/HuangSuWn/rule-set/honk-release/geoip.dat`
   - SHA-256 校验文件：同目录下的 `.sha256sum`
-- GitHub Release：[`latest`](https://github.com/HuangSuWn/rule-set/releases/tag/latest)
+- GitHub Release：[`latest`](https://github.com/HuangSuWn/rules-dat/releases/tag/latest)
 
 详细数据源、去重逻辑和使用说明见 [honk/README.md](honk/README.md)。
+
+
+## sing-box 构建与下载
+
+- 构建脚本：`singbox/scripts/`
+- 独立依赖清单：`singbox/requirements.txt`
+- 构建产物暂存目录：`singbox/dist/`（不提交到 main）
+- 发布目录：`release` 分支的 `sing-box/`
+- 规则直链格式：`https://raw.githubusercontent.com/HuangSuWn/rules-dat/release/sing-box/<文件名>`
+
+根目录 `main.py` 保留为兼容入口。规则解析、合并、去重、分类拆分和输出文件命名逻辑保持不变。

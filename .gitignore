@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+# sing-box build artifacts (published from CI to release/sing-box)
+singbox/dist/
