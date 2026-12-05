@@ -27,3 +27,6 @@ class Config:
             'DST-PORT': 'port', 'SRC-PORT': 'source_port', "URL-REGEX": "domain_regex", "DOMAIN-REGEX": "domain_regex", "PROCESS-NAME": "process_name"
         }
 
+
+# Shared configuration instance: initialize logging only once.
+config = Config()

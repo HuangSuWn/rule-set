@@ -8,9 +8,8 @@ import pandas as pd
 import yaml
 import logging
 
-from config import Config
+from config import config
 
-config = Config()
 
 
 def merge_rules(existing_data, new_data):
@@ -65,12 +64,12 @@ def read_list_from_url(url):
             pattern = ",".join(row.values.astype(str))
             components = re.findall(r'\((.*?)\)', pattern)
             for component in components:
-                for keyword in config.MAP_DICT.keys():
+                for keyword in config.map_dict.keys():
                     if keyword in component:
                         match = re.search(f'{keyword},(.*)', component)
                         if match:
                             value = match.group(1)
-                            rule["rules"].append({config.MAP_DICT[keyword]: value})
+                            rule["rules"].append({config.map_dict[keyword]: value})
             rules.append(rule)
     for index, row in df.iterrows():
         if 'AND' not in row['pattern']:
@@ -158,30 +157,6 @@ def parse_and_convert_to_dataframe(link):
 
     # logging.info(f"成功解析链接 {link}")
     return df, rules
-
-
-def sort_dict(obj):
-    if isinstance(obj, dict):
-        return {k: sort_dict(obj[k]) for k in sorted(obj)}
-    elif isinstance(obj, list) and all(isinstance(elem, dict) for elem in obj):
-        return sorted([sort_dict(x) for x in obj], key=lambda d: sorted(d.keys())[0])
-    elif isinstance(obj, list):
-        return sorted(sort_dict(x) for x in obj)
-    else:
-        return obj
-
-
-def make_hashable(item):
-    """递归地将可变类型（如列表）转换为元组，以便它们可以添加到集合中"""
-    if isinstance(item, dict):
-        # 如果是字典，将其转换为元组
-        return tuple((key, make_hashable(value)) for key, value in item.items())
-    elif isinstance(item, list):
-        # 如果是列表，将每个元素递归转换为元组
-        return tuple(make_hashable(i) for i in item)
-    else:
-        # 如果是其他不可变类型，直接返回
-        return item
 
 
 def subtract_rules(base_data, subtract_data):

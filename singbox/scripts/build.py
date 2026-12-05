@@ -6,11 +6,10 @@ import time
 import yaml
 import concurrent.futures
 from utils import *
-from config import Config
+from config import config
 import tempfile
 import shutil
 
-config = Config()
 
 
 class RuleParser:
