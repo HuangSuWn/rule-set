@@ -70,35 +70,7 @@ jobs:
           retention-days: 1
 
   build-honk-geodata:
-          set -Eeuo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          if git ls-remote --exit-code --heads origin release >/dev/null 2>&1; then
-            git fetch origin release
-            git worktree add /tmp/release-worktree origin/release
-          else
-            git worktree add --detach /tmp/release-worktree HEAD
-            git -C /tmp/release-worktree switch --orphan release
-            git -C /tmp/release-worktree clean -fdx
-          fi
-
-          mkdir -p /tmp/release-worktree/sing-box
-          find /tmp/release-worktree/sing-box -mindepth 1 -maxdepth 1 -exec rm -rf {} +
-          cp -a singbox/dist/. /tmp/release-worktree/sing-box/
-
-          git -C /tmp/release-worktree add -A sing-box
-          if git -C /tmp/release-worktree diff --cached --quiet; then
-            echo "Published sing-box rules are already up to date."
-            exit 0
-          fi
-
-          git -C /tmp/release-worktree commit -m "chore(sing-box): publish rule sets"
-          git -C /tmp/release-worktree push origin HEAD:release
-
-  build-and-honk-geodata:
-    needs: build-and-publish
-    if: always() && !cancelled() && github.event_name != 'push'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
