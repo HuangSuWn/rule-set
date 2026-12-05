@@ -15,10 +15,10 @@
 ## 自动发布计划
 
 - **GitHub Actions**：每天北京时间 **`00:00`** 与 **`12:00`**（UTC `0 4,16 * * *`）自动拉取 7 个上游源、执行 Trie 域名覆盖去重 + CIDR 超网聚合 + 跨桶冲突扣减 + 完整性校验，并同步发布到两个通道：
-  1. **直链通道（`honk-release` 单提交 orphan 分支，HTTP 200 无重定向，供 `honk` 直接拉取）**：
-     - `geosite.dat`: `https://raw.githubusercontent.com/HuangSuWn/rule-set/honk-release/geosite.dat`
-     - `geoip.dat`: `https://raw.githubusercontent.com/HuangSuWn/rule-set/honk-release/geoip.dat`
-     - jsDelivr CDN 镜像：`https://fastly.jsdelivr.net/gh/HuangSuWn/rule-set@honk-release/{geosite,geoip}.dat`
+  1. **直链通道（`release/honk/` 单提交 orphan 分支，HTTP 200 无重定向，供 `honk` 直接拉取）**：
+     - `geosite.dat`: `https://raw.githubusercontent.com/HuangSuWn/rules-dat/release/honk/geosite.dat`
+     - `geoip.dat`: `https://raw.githubusercontent.com/HuangSuWn/rules-dat/release/honk/geoip.dat`
+     - jsDelivr CDN 镜像：`https://fastly.jsdelivr.net/gh/HuangSuWn/rules-dat@release/honk/{geosite,geoip}.dat`
      - 校验文件（`honk` 自动拉取验证）：同名 `.sha256sum`
   2. **Release 通道（`latest` Release，方便网页/手动下载）**：
      - `https://github.com/HuangSuWn/rule-set/releases/tag/latest`

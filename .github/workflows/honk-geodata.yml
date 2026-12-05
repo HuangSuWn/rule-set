@@ -108,21 +108,30 @@ jobs:
             cat geosite.dat.sha256sum geoip.dat.sha256sum
           )
 
-      - name: Publish direct-download orphan release branch (HTTP 200, no redirect)
+      - name: Publish direct-download files to release/honk
         run: |
           set -euo pipefail
-          BUILD_TIME=$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S CST')
-          rm -rf release-stage
-          mkdir -p release-stage
-          cp honk/dist/geosite.dat honk/dist/geosite.dat.sha256sum honk/dist/geoip.dat honk/dist/geoip.dat.sha256sum honk/dist/BUILD.txt release-stage/
-          cd release-stage
-          git init -b honk-release
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add geosite.dat geosite.dat.sha256sum geoip.dat geoip.dat.sha256sum BUILD.txt
-          git commit -m "chore(release): publish merged geodata (${BUILD_TIME})"
-          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
-          git push --force origin honk-release:honk-release
+
+          git fetch origin release
+          git worktree add /tmp/release-worktree origin/release
+
+          mkdir -p /tmp/release-worktree/honk
+          find /tmp/release-worktree/honk -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          cp honk/dist/geosite.dat honk/dist/geosite.dat.sha256sum \
+             honk/dist/geoip.dat honk/dist/geoip.dat.sha256sum \
+             honk/dist/BUILD.txt /tmp/release-worktree/honk/
+
+          git -C /tmp/release-worktree add -A honk
+          if git -C /tmp/release-worktree diff --cached --quiet; then
+            echo "Published Honk geodata is already up to date."
+            exit 0
+          fi
+
+          BUILD_TIME=$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S CST')
+          git -C /tmp/release-worktree commit -m "chore(honk): publish geodata (${BUILD_TIME})"
+          git -C /tmp/release-worktree push origin HEAD:release
 
       - name: Publish rolling latest Release
         env:
