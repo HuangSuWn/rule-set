@@ -3,11 +3,11 @@
 
 ## 🧩 功能概述  
 
-将不同来源的规则集统一管理，进行格式标准化、合并、去重，生成 sing-box（.srs/.json）和 Surge 兼容规则集。主要功能包括：
+将不同来源的规则集统一管理，进行格式标准化、合并、去重，生成 sing-box（.srs/.json）规则集。主要功能包括：
 
-- 🗂️ 支持多种上游规则来源：sing-box（.srs/.json）、Surge、Quantumult X、Loon、Little Snitch、Adblock（仅转换为 sing-box 规则）  
+- 🗂️ 支持多种上游规则来源：sing-box（.srs/.json）、Quantumult X、Loon、Little Snitch、Adblock（仅转换为 sing-box 规则）  
 - 🔄 对所有上游规则统一管理，进行格式标准化、合并、去重及校验。  
-- 📤 输出 sing-box（.srs/.json）和 Surge 兼容规则文件，统一保存至 `rule/` 目录。  
+- 📤 输出 sing-box（.srs/.json）规则文件，统一保存至 `rule/` 目录。  
 
 ---
 
@@ -71,7 +71,7 @@ geoip:
 
 ## Honk geodata（新增独立构建通道）
 
-本仓库同时维护 Honk 桌面端 / Android 端使用的 `geosite.dat` 与 `geoip.dat`。该通道独立于现有 sing-box / Surge 规则转换流程，不覆盖现有 `source/`、`rule/` 数据。
+本仓库同时维护 Honk 桌面端 / Android 端使用的 `geosite.dat` 与 `geoip.dat`。该通道独立于现有 sing-box 规则转换流程，不覆盖现有 `source/`、`rule/` 数据。
 
 - 构建脚本：`honk/scripts/`
 - 独立工作流：`.github/workflows/honk-geodata.yml`

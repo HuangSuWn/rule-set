@@ -16,7 +16,6 @@ class Config:
         self.source_dir = './source'
 
         self.singbox_output_directory = os.path.join(self.rule_dir, 'singbox')
-        self.surge_output_directory = os.path.join(self.rule_dir, 'surge')
 
         self.trust_upstream = False
         self.ls_index = 1
@@ -30,16 +29,4 @@ class Config:
             'DST-PORT': 'port', 'SRC-PORT': 'source_port', "URL-REGEX": "domain_regex", "DOMAIN-REGEX": "domain_regex", "PROCESS-NAME": "process_name"
         }
         self.MAP_REVERSE = {v: k for k, v in self.map_dict.items()}
-        self.SINGBOX_TO_SURGE_MAP = {
-                    "domain_suffix": "DOMAIN-SUFFIX",
-                    "domain": "DOMAIN",
-                    "domain_keyword": "DOMAIN-KEYWORD",
-                    "domain_regex": "DOMAIN-REGEX",
-                    "ip_cidr": "IP-CIDR",
-                    "source_ip_cidr": "SRC-IP-CIDR",
-                    "geoip": "GEOIP",
-                    "port": "DST-PORT",
-                    "source_port": "SRC-PORT",
-                    "process_name": "PROCESS-NAME"
-        }
 
