@@ -1,0 +1,164 @@
+name: Honk Geodata Build & Publish
+
+on:
+  schedule:
+    # 每天北京时间 00:00 (16:00 UTC) 与 12:00 (04:00 UTC) 自动构建发布
+    - cron: '0 4,16 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: honk-build-release-geodata
+  cancel-in-progress: true
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch all 7 upstream rule sources
+        env:
+          IPINFO_TOKEN: ${{ secrets.IPINFO_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p honk/work/Surfing/box_bll/clash/etc honk/work/Surfing/box_bll/clash/rules honk/dist
+
+          dl() {
+            local url="$1" out="$2"
+            echo "Downloading $url -> $out"
+            curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors --max-time 180 -o "$out" "$url"
+          }
+
+          # 1. MetaCubeX/meta-rules-dat (base geosite/geoip + Surfing .mrs upstream)
+          dl "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat" "honk/work/metacubex-geosite.dat"
+          dl "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.dat"   "honk/work/metacubex-geoip.dat"
+
+          # 2. GitMetaio/Surfing + AWAvenue-Ads-Rule
+          dl "https://raw.githubusercontent.com/GitMetaio/Surfing/main/box_bll/clash/etc/%E8%87%AA%E5%AE%9A%E4%B9%89%E8%A7%84%E5%88%99.list" "honk/work/Surfing/box_bll/clash/etc/自定义规则.list"
+          dl "https://raw.githubusercontent.com/GitMetaio/Surfing/main/box_bll/clash/rules/WebRTC.list" "honk/work/Surfing/box_bll/clash/rules/WebRTC.list"
+          dl "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.yaml" "honk/work/awavenue_ads.yaml"
+
+          # 3. Hackl0us/GeoIP2-CN + ispip.clang.cn (IPv6) + X-Shelby/geoip (IPv4+IPv6)
+          dl "https://raw.githubusercontent.com/Hackl0us/GeoIP2-CN/release/CN-ip-cidr.txt" "honk/work/hackl0us_cn.txt"
+          dl "https://github.com/X-Shelby/geoip/releases/download/latest/cn_v4.txt" "honk/work/shelby_cn_v4.txt"
+          dl "https://github.com/X-Shelby/geoip/releases/download/latest/cn_v6.txt" "honk/work/shelby_cn_v6.txt"
+          if ! dl "https://ispip.clang.cn/all_cn_ipv6.txt" "honk/work/clang_cn_v6.txt"; then
+            echo "::warning::ispip.clang.cn unreachable from runner; falling back to empty supplement (X-Shelby + MetaCubeX + IPinfo Lite IPv6 still included)"
+            : > honk/work/clang_cn_v6.txt
+          fi
+
+          # 4. IPinfo Lite free country database (token via Authorization header, never in URL/logs)
+          if [ -n "${IPINFO_TOKEN:-}" ]; then
+            echo "Downloading IPinfo Lite (ipinfo_lite.csv.gz) via Bearer token -> honk/work/ipinfo_lite.csv.gz"
+            curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors --max-time 180 \
+              -H "Authorization: Bearer ${IPINFO_TOKEN}" \
+              -o "honk/work/ipinfo_lite.csv.gz" \
+              "https://ipinfo.io/data/ipinfo_lite.csv.gz"
+          else
+            echo "::warning::IPINFO_TOKEN secret not set; skipping IPinfo Lite"
+          fi
+
+          # 5. blackmatrix7/ios_rule_script (sparse shallow clone of rule/Clash only)
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/blackmatrix7/ios_rule_script.git honk/work/ios_rule_script
+          git -C honk/work/ios_rule_script sparse-checkout set rule/Clash
+
+          ls -lh honk/work/*.dat honk/work/*.txt honk/work/*.yaml honk/work/*.gz 2>/dev/null || true
+
+      - name: Build deduplicated geosite.dat and geoip.dat
+        run: |
+          set -euo pipefail
+          EXTRA_ARGS=()
+          if [ -s honk/work/ipinfo_lite.csv.gz ]; then
+            EXTRA_ARGS+=(--ipinfo-lite-csv honk/work/ipinfo_lite.csv.gz)
+          fi
+          TZ=Asia/Shanghai python3 honk/scripts/build-geo.py \
+            --mcx-geosite honk/work/metacubex-geosite.dat \
+            --mcx-geoip honk/work/metacubex-geoip.dat \
+            --bm7-clash-dir honk/work/ios_rule_script/rule/Clash \
+            --surfing-dir honk/work/Surfing \
+            --awavenue-yaml honk/work/awavenue_ads.yaml \
+            --hackl0us-cn honk/work/hackl0us_cn.txt \
+            --clang-cn-v6 honk/work/clang_cn_v6.txt \
+            --shelby-cn-v4 honk/work/shelby_cn_v4.txt \
+            --shelby-cn-v6 honk/work/shelby_cn_v6.txt \
+            "${EXTRA_ARGS[@]}" \
+            --out-geosite honk/dist/geosite.dat \
+            --out-geoip honk/dist/geoip.dat \
+            --build-txt honk/dist/BUILD.txt
+
+      - name: Verify geodata integrity and generate sha256sum
+        run: |
+          set -euo pipefail
+          python3 honk/scripts/verify-geo.py honk/dist
+          (
+            cd honk/dist
+            sha256sum geosite.dat > geosite.dat.sha256sum
+            sha256sum geoip.dat > geoip.dat.sha256sum
+            ls -lh
+            cat geosite.dat.sha256sum geoip.dat.sha256sum
+          )
+
+      - name: Publish direct-download orphan release branch (HTTP 200, no redirect)
+        run: |
+          set -euo pipefail
+          BUILD_TIME=$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S CST')
+          rm -rf release-stage
+          mkdir -p release-stage
+          cp honk/dist/geosite.dat honk/dist/geosite.dat.sha256sum honk/dist/geoip.dat honk/dist/geoip.dat.sha256sum honk/dist/BUILD.txt release-stage/
+          cd release-stage
+          git init -b honk-release
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add geosite.dat geosite.dat.sha256sum geoip.dat geoip.dat.sha256sum BUILD.txt
+          git commit -m "chore(release): publish merged geodata (${BUILD_TIME})"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git push --force origin honk-release:honk-release
+
+      - name: Publish rolling latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BUILD_TIME=$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S CST')
+          {
+            echo "## Honk 7 源融合去重规则库（自动构建）"
+            echo ""
+            echo "- 构建时间：\`${BUILD_TIME}\`"
+            echo "- 定时计划：每天北京时间 \`00:00\` 与 \`12:00\` 自动触发"
+            echo ""
+            echo '```text'
+            cat honk/dist/BUILD.txt
+            echo '```'
+          } > honk/dist/RELEASE_NOTES.md
+
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest \
+              honk/dist/geosite.dat \
+              honk/dist/geosite.dat.sha256sum \
+              honk/dist/geoip.dat \
+              honk/dist/geoip.dat.sha256sum \
+              honk/dist/BUILD.txt \
+              --clobber
+            gh release edit latest \
+              --title "Honk Merged Geodata (latest)" \
+              --notes-file honk/dist/RELEASE_NOTES.md
+          else
+            gh release create latest \
+              honk/dist/geosite.dat \
+              honk/dist/geosite.dat.sha256sum \
+              honk/dist/geoip.dat \
+              honk/dist/geoip.dat.sha256sum \
+              honk/dist/BUILD.txt \
+              --title "Honk Merged Geodata (latest)" \
+              --notes-file honk/dist/RELEASE_NOTES.md
+          fi
