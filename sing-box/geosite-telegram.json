@@ -1,0 +1,30 @@
+{
+    "version": 4,
+    "rules": [
+        {
+            "domain_suffix": [
+                "contest.com",
+                "telega.one",
+                "tg.dev",
+                "comments.app",
+                "cdn-telegram.org",
+                "telesco.pe",
+                "telegram.space",
+                "graph.org",
+                "tdesktop.com",
+                "toncenter.com",
+                "telegram.dog",
+                "telegram.org",
+                "ton.org",
+                "telegram-cdn.org",
+                "tx.me",
+                "t.me",
+                "fragment.com",
+                "usercontent.dev",
+                "telegra.ph",
+                "telegram.me",
+                "quiz.directory"
+            ]
+        }
+    ]
+}
